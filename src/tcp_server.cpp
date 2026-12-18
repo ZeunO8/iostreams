@@ -3,8 +3,8 @@
 #include <cstring>
 using namespace iostreams;
 #define BACKLOG 5
-tcp_server::tcp_server(int port, bool bitStream, SSL_CTX* ssl_ctx, bool enable_non_blocking) :
-		port(port), bitStream(bitStream), ssl_ctx(ssl_ctx)
+tcp_server::tcp_server(int port, bool bitStream, tls_context* tls_ctx, bool enable_non_blocking) :
+		port(port), bitStream(bitStream), tls_ctx(tls_ctx)
 {
 	socket_init::initialize();
 	server_fd = socket(AF_INET, SOCK_STREAM, 0);
@@ -95,30 +95,30 @@ int tcp_server::acceptOne(ClientTuple** out_client_tuple_ptr)
 		}
 	}
 	auto id = ++totalClients;
-	SSL* ssl = 0;
-	if (ssl_ctx)
+	tls_stream* tls = nullptr;
+	if (tls_ctx)
 	{
-		ssl = SSL_new(ssl_ctx);
-		SSL_set_fd(ssl, client_fd);
-		int ret = 0;
-		if ((ret = SSL_accept(ssl)) < 0)
+		tls = tls_server_accept(tls_ctx, client_fd);
+		if (!tls)
 		{
-			int ssl_error = SSL_get_error(ssl, ret);
-			std::string errStr;
-			unsigned long err = 0;
-			while ((err = ERR_get_error()) != 0)
-			{
-				errStr += "OpenSSL Error: " + std::string(ERR_reason_error_string(err)) + "\n";
-			}
-			std::cerr << "SSL failed to accept: " << errStr;
+			streams::tcp_streambuf::close_socket(client_fd);
+			if (out_client_tuple_ptr)
+				(*out_client_tuple_ptr) = nullptr;
+			return -1;
 		}
 	}
-	auto client_iostream = std::make_shared<iostreams::streams::tcp_iostream>(std::pair<int, SSL*>(client_fd, ssl));
+	auto client_iostream = std::make_shared<iostreams::streams::tcp_iostream>(std::pair<int, tls_stream*>(client_fd, tls));
 	auto client_serial = std::make_shared<Serial>(*client_iostream, bitStream);
 	auto& clientTuple = (clientStreamMap[id] = ClientTuple(client_fd, client_serial, client_iostream));
 	if (out_client_tuple_ptr)
 		(*out_client_tuple_ptr) = &clientTuple;
 	return client_fd;
+}
+
+void tcp_server::upgradeSSL(tls_context* ctx)
+{
+	std::lock_guard lock(mutex);
+	tls_ctx = ctx;
 }
 
 bool tcp_server::closeClient(size_t id)

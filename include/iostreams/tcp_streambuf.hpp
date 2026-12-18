@@ -2,6 +2,7 @@
 #include <streambuf>
 #include <vector>
 #include "platform.hpp"
+#include "tls.hpp"
 namespace iostreams::streams
 {
 	struct socket_wait_result
@@ -24,11 +25,9 @@ namespace iostreams::streams
 		std::streamoff write_length = 0;
 		std::streamoff read_length = 0;
 
-		explicit tcp_streambuf(const std::pair<int, SSL *> &fd_ssl_pair);
+		explicit tcp_streambuf(const std::pair<int, iostreams::tls_stream *> &fd_tls_pair);
 
 		~tcp_streambuf();
-
-		void SSLUpgrade(SSL *sslPointer);
 
 	protected:
 		std::streamsize xsgetn(char *s, std::streamsize n) override;
@@ -49,7 +48,7 @@ namespace iostreams::streams
 		SocketIdentifier fd;
 		std::vector<char> gbuffer;
 		std::vector<char> pbuffer;
-		SSL *ssl;
+		iostreams::tls_stream *tls;
 
 	public:
 		socket_wait_result wait_for_socket(int timeout_ms, bool want_read, bool want_write);

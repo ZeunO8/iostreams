@@ -17,7 +17,7 @@ namespace iostreams
 	private:
 		int port;
 		bool bitStream;
-		SSL_CTX* ssl_ctx = 0;
+		tls_context* tls_ctx = 0;
 		int server_fd = 0;
 		size_t totalClients;
 		std::map<size_t, ClientTuple> clientStreamMap;
@@ -25,7 +25,7 @@ namespace iostreams
 		std::mutex mutex;
 
 	public:
-		tcp_server(int port, bool bitStream = false, SSL_CTX* ssl_ctx = 0, bool enable_non_blocking = false);
+		tcp_server(int port, bool bitStream = false, tls_context* tls_ctx = 0, bool enable_non_blocking = false);
 		~tcp_server();
 
 	private:
@@ -34,6 +34,6 @@ namespace iostreams
 		bool close();
 		int acceptOne(ClientTuple** out_client_tuple_ptr);
 		bool closeClient(size_t id);
-		void upgradeSSL(SSL_CTX* ssl_ctx);
+		void upgradeSSL(tls_context* tls_ctx);
 	};
 }

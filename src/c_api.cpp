@@ -71,7 +71,6 @@ struct io_tcp_server {
 struct io_tcp_stream {
     iostreams::streams::tcp_iostream* ptr;
     int fd;
-    SSL* ssl;
     size_t client_id;
 };
 
@@ -101,7 +100,7 @@ struct io_serial {
 };
 
 struct io_ssl_ctx {
-    SSL_CTX* ptr;
+    iostreams::tls_context* ptr;
 };
 
 struct io_archive {
@@ -149,7 +148,7 @@ extern "C" io_ssl_ctx_t* io_ssl_create_server_ctx_with_certs(const char* cert_pa
 
 extern "C" void io_ssl_free_ctx(io_ssl_ctx_t* ctx) {
     if (ctx && ctx->ptr) {
-        SSL_CTX_free(ctx->ptr);
+        tls_context_free(ctx->ptr);
     }
     delete ctx;
 }
@@ -169,7 +168,7 @@ extern "C" io_tcp_client_t* io_tcp_client_create(const char* host, int port) {
 extern "C" io_tcp_client_t* io_tcp_client_create_ssl(const char* host, int port, io_ssl_ctx_t* ssl_ctx, int verify_certs) {
     if (!host) return nullptr;
     try {
-        SSL_CTX* ctx = ssl_ctx ? ssl_ctx->ptr : nullptr;
+        iostreams::tls_context* ctx = ssl_ctx ? ssl_ctx->ptr : nullptr;
         auto client = new (std::nothrow) iostreams::tcp_client(std::string(host), port, ctx, verify_certs != 0);
         auto handle = new (std::nothrow) io_tcp_client;
         if (handle) handle->ptr = client;
@@ -268,7 +267,7 @@ extern "C" io_tcp_server_t* io_tcp_server_create(int port) {
 
 extern "C" io_tcp_server_t* io_tcp_server_create_ssl(int port, io_ssl_ctx_t* ssl_ctx, int enable_non_blocking) {
     try {
-        SSL_CTX* ctx = ssl_ctx ? ssl_ctx->ptr : nullptr;
+        iostreams::tls_context* ctx = ssl_ctx ? ssl_ctx->ptr : nullptr;
         auto server = new (std::nothrow) iostreams::tcp_server(port, false, ctx, enable_non_blocking != 0);
         auto handle = new (std::nothrow) io_tcp_server;
         if (handle) handle->ptr = server;
@@ -280,7 +279,7 @@ extern "C" io_tcp_server_t* io_tcp_server_create_ssl(int port, io_ssl_ctx_t* ssl
 
 extern "C" io_tcp_server_t* io_tcp_server_create_bitstream(int port, int bit_stream, io_ssl_ctx_t* ssl_ctx, int enable_non_blocking) {
     try {
-        SSL_CTX* ctx = ssl_ctx ? ssl_ctx->ptr : nullptr;
+        iostreams::tls_context* ctx = ssl_ctx ? ssl_ctx->ptr : nullptr;
         auto server = new (std::nothrow) iostreams::tcp_server(port, bit_stream != 0, ctx, enable_non_blocking != 0);
         auto handle = new (std::nothrow) io_tcp_server;
         if (handle) handle->ptr = server;
@@ -309,7 +308,6 @@ extern "C" io_tcp_stream_t* io_tcp_server_accept(io_tcp_server_t* server, size_t
         if (stream) {
             stream->ptr = iostream.get();
             stream->fd = client_fd;
-            stream->ssl = nullptr;
             stream->client_id = 0;
         }
 

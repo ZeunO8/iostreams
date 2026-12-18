@@ -20,9 +20,9 @@ using namespace iostreams::streams;
 #define IO_INVALIDSOCK2 ENOTSOCK
 #endif
 
-tcp_streambuf::tcp_streambuf(const std::pair<int, SSL *> &fd_ssl_pair) :
-	fd(std::get<0>(fd_ssl_pair)),
-	ssl(std::get<1>(fd_ssl_pair))
+tcp_streambuf::tcp_streambuf(const std::pair<int, iostreams::tls_stream *> &fd_tls_pair) :
+	fd(std::get<0>(fd_tls_pair)),
+	tls(std::get<1>(fd_tls_pair))
 {
 }
 
@@ -39,26 +39,9 @@ std::streamsize tcp_streambuf::xsgetn(char *s, std::streamsize n)
 
 	const int timeout_ms = 30000;
 
-	if (ssl)
+	if (tls)
 	{
-		long long __bytes__read__ = 0;
-		int ssl_err = SSL_ERROR_NONE;
-		do
-		{
-			__bytes__read__ = SSL_read(ssl, s, static_cast<int>(n));
-			ssl_err = SSL_get_error(ssl, static_cast<int>(__bytes__read__));
-			if (ssl_err == SSL_ERROR_WANT_READ)
-			{
-				if (!wait_readable(timeout_ms))
-					return 0;
-			}
-			else if (ssl_err == SSL_ERROR_WANT_WRITE)
-			{
-				if (!wait_writable(timeout_ms))
-					return 0;
-			}
-		} while (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE);
-
+		long __bytes__read__ = iostreams::tls_read(tls, s, static_cast<size_t>(n));
 		if (__bytes__read__ > 0)
 		{
 			stream_empty = false;
@@ -66,13 +49,11 @@ std::streamsize tcp_streambuf::xsgetn(char *s, std::streamsize n)
 			read_length += __bytes__read__;
 			return __bytes__read__;
 		}
-
-		if (__bytes__read__ == 0 && ssl_err == SSL_ERROR_ZERO_RETURN)
+		if (__bytes__read__ == 0)
 		{
 			connection_closed = true;
 			return 0;
 		}
-
 		stream_empty = true;
 		return 0;
 	}
@@ -118,32 +99,16 @@ std::streamsize tcp_streambuf::xsputn(const char *s, std::streamsize n)
 	{
 		if (!wait_writable(30000))
 			return 0;
-		size_t sent;
-		if (ssl)
+		long sent;
+		if (tls)
 		{
-			int ssl_err = SSL_ERROR_NONE;
-			do
-			{
-				sent = SSL_write(ssl, s, n);
-				ssl_err = SSL_get_error(ssl, static_cast<int>(sent));
-				if (ssl_err == SSL_ERROR_WANT_READ)
-				{
-					if (!wait_readable(30000))
-						return 0;
-				}
-				else if (ssl_err == SSL_ERROR_WANT_WRITE)
-				{
-					if (!wait_writable(30000))
-						return 0;
-				}
-			} while (ssl_err == SSL_ERROR_WANT_READ || ssl_err == SSL_ERROR_WANT_WRITE);
-
+			sent = iostreams::tls_write(tls, s, static_cast<size_t>(n));
 			if (sent <= 0)
 				return -1;
 		}
 		else
 		{
-			sent = send(fd, s, n, 0);
+			sent = send(fd, s, static_cast<int>(n), 0);
 			if (sent <= 0)
 				return -1;
 		}
@@ -366,12 +331,10 @@ bool tcp_streambuf::close()
 	{
 		return false;
 	}
-	if (ssl)
+	if (tls)
 	{
-		int ret = SSL_shutdown(ssl);
-		if (ret == 0)
-			SSL_shutdown(ssl);
-		SSL_free(ssl);
+		iostreams::tls_close(tls);
+		tls = nullptr;
 	}
 	close_socket(fd);
 	ctx_fd_closed = true;

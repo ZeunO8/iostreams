@@ -1,12 +1,12 @@
 #pragma once
-#include <openssl/ssl.h>
+#include <iostreams/tls.hpp>
 #include <string>
 namespace iostreams
 {
     struct ssl_factory
     {
-        static SSL_CTX* createClient(const std::string& host);
-        static SSL_CTX* createServer();
-        static SSL_CTX* createServer(const std::string &cert, const std::string &key);
+        static tls_context* createClient(const std::string& host);
+        static tls_context* createServer();
+        static tls_context* createServer(const std::string &cert, const std::string &key);
     };
 }

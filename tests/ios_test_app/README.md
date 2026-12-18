@@ -49,7 +49,7 @@ iostreams_bridge.h / .cpp  (C wrapper)
 iostreams source files (http_client, tcp_client, ssl_factory, etc.)
     |
     v
-OpenSSL 1.1.1w + libarchive (from build-ios-sim/_deps)
+zsec + zcio (from build-ios-sim)
 ```
 
 The app uses a C-compatible bridge (`extern "C"`) to expose iostreams' C++ HTTP client to Swift. The bridge handles:

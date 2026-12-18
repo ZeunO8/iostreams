@@ -2,17 +2,15 @@
 #include <istream>
 #include <ostream>
 #include "tcp_streambuf.hpp"
-#include "openssl/ssl.h"
-#include "openssl/err.h"
-using SSLPair = std::pair<SSL_CTX *, SSL *>;
+#include "tls.hpp"
+using TLSPair = std::pair<int, iostreams::tls_stream *>;
 namespace iostreams::streams
 {
 	class tcp_istream : public std::istream
 	{
 	public:
-		explicit tcp_istream(const std::pair<int, SSL *> &fd_ssl_pair);
+		explicit tcp_istream(const std::pair<int, iostreams::tls_stream *> &fd_tls_pair);
 
-		void SSLUpgrade(SSL *sslPointer);
 		bool close();
 
 	private:
@@ -22,9 +20,8 @@ namespace iostreams::streams
 	class tcp_ostream : public std::ostream
 	{
 	public:
-		explicit tcp_ostream(const std::pair<int, SSL *> &fd_ssl_pair);
+		explicit tcp_ostream(const std::pair<int, iostreams::tls_stream *> &fd_tls_pair);
 
-		void SSLUpgrade(SSL *sslPointer);
 		bool close();
 
 	private:
@@ -34,9 +31,8 @@ namespace iostreams::streams
 	class tcp_iostream : public std::iostream
 	{
 	public:
-		explicit tcp_iostream(const std::pair<int, SSL *> &fd_ssl_pair);
+		explicit tcp_iostream(const std::pair<int, iostreams::tls_stream *> &fd_tls_pair);
 
-		void SSLUpgrade(SSL *sslPointer);
 		bool close();
 
 	private:

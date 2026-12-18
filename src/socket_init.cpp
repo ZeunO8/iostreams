@@ -18,9 +18,6 @@ void socket_init::initialize()
 		throw std::runtime_error("WSAStartup failed");
 	}
 #endif
-	SSL_library_init();
-	SSL_load_error_strings();
-	OpenSSL_add_all_algorithms();
 	initialized = true;
 }
 void socket_init::cleanup()

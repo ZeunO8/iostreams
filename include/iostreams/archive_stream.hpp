@@ -1,3 +1,6 @@
+#ifndef IOSTREAMS_ARCHIVE_STREAM_HPP
+#define IOSTREAMS_ARCHIVE_STREAM_HPP
+
 #include <iostream>
 #include <sstream>
 #include <string>
@@ -6,8 +9,7 @@
 #include <cstring>
 #include <ios>
 
-struct archive;
-struct archive_entry;
+struct zcio_archive;
 
 namespace iostreams
 {
@@ -47,12 +49,14 @@ namespace iostreams
         void flush_write();
 
     private:
-        struct archive* archive;
-        struct archive_entry* entry;
+        struct zcio_archive* archive;
         std::ios::openmode mode;
         std::string archivePath;
         std::string entryName;
+        bool entryOpen;
         MemoryBuffer buffer;
         std::size_t pos;
     };
 }
+
+#endif

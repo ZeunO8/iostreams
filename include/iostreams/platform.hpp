@@ -22,6 +22,3 @@
 #include <termios.h>
 #include <unistd.h>
 #endif
-#include <openssl/err.h>
-#include <openssl/ssl.h>
-#include <openssl/x509v3.h>

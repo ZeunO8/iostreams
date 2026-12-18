@@ -81,12 +81,12 @@ http_response http_client::restSync(const Verb& verb, const std::string& uri, co
 {
     auto extracted = extractUri(uri);
     auto& host = std::get<INDEX_EXTRACTED_HOST>(extracted);
-    SSL_CTX* ssl_ctx = 0;
+    tls_context* tls_ctx = 0;
     if (std::get<INDEX_EXTRACTED_SECURE>(extracted))
     {
-        ssl_ctx = ssl_factory::createClient(host);
+        tls_ctx = ssl_factory::createClient(host);
     }
-    tcp_client tcpClient(host, std::get<INDEX_EXTRACTED_PORT>(extracted), ssl_ctx, false);
+    tcp_client tcpClient(host, std::get<INDEX_EXTRACTED_PORT>(extracted), tls_ctx, false);
     Serial serial(tcpClient);
     http_request request;
     request.verb = verb;
@@ -114,12 +114,12 @@ size_t http_client::restAsync(const std::function<void(const http_response&)>& c
     {
         auto extracted = extractUri(uri);
         auto& host = std::get<INDEX_EXTRACTED_HOST>(extracted);
-        SSL_CTX* ssl_ctx = 0;
+        tls_context* tls_ctx = 0;
         if (std::get<INDEX_EXTRACTED_SECURE>(extracted))
         {
-            ssl_ctx = ssl_factory::createClient(host);
+            tls_ctx = ssl_factory::createClient(host);
         }
-        tcp_client tcpClient(host, std::get<INDEX_EXTRACTED_PORT>(extracted), ssl_ctx, false);
+        tcp_client tcpClient(host, std::get<INDEX_EXTRACTED_PORT>(extracted), tls_ctx, false);
         Serial serial(tcpClient);
         http_request request;
         request.verb = verb;
@@ -135,8 +135,6 @@ size_t http_client::restAsync(const std::function<void(const http_response&)>& c
             auto& location = response.headers["Location"];
             response = restSync(verb, location, headers, body);
         }
-        if (ssl_ctx)
-            SSL_CTX_free(ssl_ctx);
         return response;
     };
 

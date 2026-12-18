@@ -9,28 +9,21 @@
 #include <iostreams/string_is_ipv4.hpp>
 #include <iostreams/resolve_host_or_ip_to_ip.hpp>
 using namespace iostreams;
-tcp_client::tcp_client(const std::string &host, int port, SSL_CTX *ssl_ctx, bool verifyCerts) :
-	tcp_iostream(connect(host, port, ssl_ctx, verifyCerts)),
-	ssl_ctx(ssl_ctx)
+tcp_client::tcp_client(const std::string &host, int port, tls_context *tls_ctx, bool verifyCerts) :
+	tcp_iostream(connect(host, port, tls_ctx, verifyCerts)),
+	tls_ctx(tls_ctx)
 {}
 tcp_client::~tcp_client()
 {
-	if (ssl_ctx)
+	if (tls_ctx)
 	{
-		SSL_CTX_free(ssl_ctx);
+		tls_context_free(tls_ctx);
 	}
 }
-std::pair<int, SSL *> tcp_client::connect(const std::string &host, int port, SSL_CTX *ssl_ctx, bool verifyCerts)
+std::pair<int, tls_stream *> tcp_client::connect(const std::string &host, int port, tls_context *tls_ctx, bool verifyCerts)
 {
 	std::string ip = resolve_host_or_ip_to_ip(host);
 	socket_init::initialize();
-	SSL *ssl = 0;
-	if (ssl_ctx)
-	{
-		ssl = SSL_new(ssl_ctx);
-		if (!verifyCerts)
-			SSL_set_verify(ssl, SSL_VERIFY_NONE, NULL);
-	}
 	int fd = socket(AF_INET, SOCK_STREAM, 0);
 	sockaddr_in server_addr{};
 	server_addr.sin_family = AF_INET;
@@ -91,22 +84,19 @@ std::pair<int, SSL *> tcp_client::connect(const std::string &host, int port, SSL
 			throw std::runtime_error("Connection failed immediately");
 		}
 	}
-	if (ssl)
+	tls_stream *tls = nullptr;
+	if (tls_ctx)
 	{
-		SSL_set_fd(ssl, fd);
-		SSL_set_tlsext_host_name(ssl, host.c_str());
-		int ret = 0;
-		if ((ret = SSL_connect(ssl)) < 0)
+		tls = tls_client_connect(tls_ctx, fd, host, port, verifyCerts);
+		if (!tls)
 		{
-			int ssl_err = SSL_get_error(ssl, ret);
-			unsigned long err = 0;
-			std::string errStr;
-			while ((err = ERR_get_error()) != 0)
-			{
-				errStr += "OpenSSL Error: " + std::string(ERR_reason_error_string(err)) + "\n";
-			}
-			throw std::runtime_error("SSL Connection failed: " + errStr);
+#if defined(_WIN32)
+			closesocket(fd);
+#else
+			::close(fd);
+#endif
+			throw std::runtime_error("TLS connection failed");
 		}
 	}
-	return {fd, ssl};
+	return {fd, tls};
 }

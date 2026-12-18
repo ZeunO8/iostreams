@@ -12,29 +12,20 @@ enable_language(Swift)
 
 set(IOS_BUILD_DIR "${CMAKE_CURRENT_SOURCE_DIR}/../../build-ios-sim" CACHE PATH "Path to iOS build directory with dependencies")
 
-if(NOT EXISTS "${IOS_BUILD_DIR}/_deps/openssl_cmake-src")
+if(NOT EXISTS "${IOS_BUILD_DIR}/zsec/libzsec.a")
     message(FATAL_ERROR "iOS build directory not found at ${IOS_BUILD_DIR}. Run the main iOS build first: cmake -S . -B build-ios-sim -DCMAKE_TOOLCHAIN_FILE=ios-sim.toolchain.cmake && cmake --build build-ios-sim")
 endif()
 
-set(OPENSSL_INCLUDE_DIR
-    ${IOS_BUILD_DIR}/_deps/openssl_cmake-src/include
-    ${IOS_BUILD_DIR}/_deps/openssl_cmake-build/include
+add_library(zsec STATIC IMPORTED)
+set_target_properties(zsec PROPERTIES
+    IMPORTED_LOCATION "${IOS_BUILD_DIR}/zsec/libzsec.a"
+    INTERFACE_INCLUDE_DIRECTORIES "${IOS_BUILD_DIR}/../zsec/include"
 )
 
-add_library(ssl STATIC IMPORTED)
-set_target_properties(ssl PROPERTIES
-    IMPORTED_LOCATION "${IOS_BUILD_DIR}/_deps/openssl_cmake-build/ssl/libssl.a"
-)
-
-add_library(crypto STATIC IMPORTED)
-set_target_properties(crypto PROPERTIES
-    IMPORTED_LOCATION "${IOS_BUILD_DIR}/_deps/openssl_cmake-build/crypto/libcrypto.a"
-)
-
-add_library(archive_static STATIC IMPORTED)
-set_target_properties(archive_static PROPERTIES
-    IMPORTED_LOCATION "${IOS_BUILD_DIR}/_deps/libarchive-build/libarchive/libarchive.a"
-    INTERFACE_INCLUDE_DIRECTORIES "${IOS_BUILD_DIR}/_deps/libarchive-src/libarchive"
+add_library(zsec_io STATIC IMPORTED)
+set_target_properties(zsec_io PROPERTIES
+    IMPORTED_LOCATION "${IOS_BUILD_DIR}/zsec/libzsec_io.a"
+    INTERFACE_LINK_LIBRARIES zsec
 )
 
 set(APP_NAME IostreamsTestApp)
@@ -47,6 +38,7 @@ add_library(iostreams_bridge STATIC
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/tcp_iostream.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/tcp_streambuf.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/ssl_factory.cpp
+    ${CMAKE_CURRENT_SOURCE_DIR}/../../src/tls.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/socket_init.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/resolve_host_or_ip_to_ip.cpp
     ${CMAKE_CURRENT_SOURCE_DIR}/../../src/populate_addr_from_ip.cpp
@@ -57,17 +49,10 @@ add_library(iostreams_bridge STATIC
 target_include_directories(iostreams_bridge PRIVATE
     ${CMAKE_CURRENT_SOURCE_DIR}/Sources
     ${CMAKE_CURRENT_SOURCE_DIR}/../../include
-    ${OPENSSL_INCLUDE_DIR}
-)
-
-target_compile_definitions(iostreams_bridge PRIVATE
-    LIBARCHIVE_STATIC
 )
 
 target_link_libraries(iostreams_bridge PRIVATE
-    ssl
-    crypto
-    archive_static
+    zsec_io
 )
 
 set_target_properties(iostreams_bridge PROPERTIES
