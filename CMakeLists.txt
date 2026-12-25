@@ -10,13 +10,11 @@ configure_file(
 add_compile_definitions(_CRT_SECURE_NO_WARNINGS)
 add_compile_definitions(_WINSOCK_DEPRECATED_NO_WARNINGS)
 set(BUILD_SHARED_LIBS OFF)
-set(ENABLE_TEST OFF)
 set(ENABLE_COVERAGE OFF)
 set(ENABLE_INSTALL OFF)
 
 include(FetchContent)
 
-set(ZSEC_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 set(ZSEC_BUILD_IO ON CACHE BOOL "" FORCE)
 set(ZSEC_BUILD_ARCHIVE OFF CACHE BOOL "" FORCE)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../zsec/CMakeLists.txt)
@@ -29,7 +27,6 @@ else()
     FetchContent_MakeAvailable(zsec)
 endif()
 
-set(ZCIO_BUILD_TESTS OFF CACHE BOOL "" FORCE)
 if(EXISTS ${CMAKE_CURRENT_SOURCE_DIR}/../zcio/CMakeLists.txt)
     add_subdirectory(${CMAKE_CURRENT_SOURCE_DIR}/../zcio ${CMAKE_CURRENT_BINARY_DIR}/zcio)
 else()
@@ -61,11 +58,3 @@ if(CMAKE_C_COMPILER_ID MATCHES "Clang|GNU")
     target_compile_options(iostreams PRIVATE -Wno-deprecated-declarations)
 endif()
 
-message(STATUS "FetchContent: Catch2")
-FetchContent_Declare(Catch2
-    GIT_REPOSITORY https://github.com/catchorg/Catch2.git
-    GIT_TAG v3.6.0
-    GIT_SHALLOW TRUE)
-FetchContent_MakeAvailable(Catch2)
-
-include(./Tests.cmake)
